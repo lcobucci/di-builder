@@ -10,3 +10,5 @@
 /mkdocs.yml     export-ignore
 /Makefile       export-ignore
 /composer-unused.php export-ignore
+/.readthedocs.yaml export-ignore
+/renovate.json export-ignore
