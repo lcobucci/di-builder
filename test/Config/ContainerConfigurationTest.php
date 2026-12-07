@@ -7,7 +7,7 @@ use Generator;
 use Lcobucci\DependencyInjection\Compiler\ParameterBag;
 use Lcobucci\DependencyInjection\CompilerPassListProvider;
 use Lcobucci\DependencyInjection\FileListProvider;
-use Lcobucci\DependencyInjection\Testing\MakeServicesPublic;
+use Lcobucci\DependencyInjection\Testing\RemoveInlinedAndUnusedServices;
 use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -45,7 +45,7 @@ final class ContainerConfigurationTest extends TestCase
         {
             public function getCompilerPasses(): Generator
             {
-                yield [new MakeServicesPublic(), 'beforeOptimization'];
+                yield [new RemoveInlinedAndUnusedServices(), 'beforeOptimization'];
             }
         };
 
@@ -92,7 +92,7 @@ final class ContainerConfigurationTest extends TestCase
         {
             public function getCompilerPasses(): Generator
             {
-                yield [new MakeServicesPublic(), 'beforeOptimization'];
+                yield [new RemoveInlinedAndUnusedServices(), 'beforeOptimization'];
             }
         };
 
@@ -114,7 +114,7 @@ final class ContainerConfigurationTest extends TestCase
 
         self::assertEquals(
             [
-                [new MakeServicesPublic(), 'beforeOptimization'],
+                [new RemoveInlinedAndUnusedServices(), 'beforeOptimization'],
                 [$this->pass, 'beforeOptimization'],
             ],
             iterator_to_array($config->getPassList(), false),

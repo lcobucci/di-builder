@@ -8,13 +8,14 @@ use Generator as PHPGenerator;
 use Lcobucci\DependencyInjection\Compiler\ParameterBag;
 use Lcobucci\DependencyInjection\Config\ContainerConfiguration;
 use Lcobucci\DependencyInjection\Generators\Yaml;
-use Lcobucci\DependencyInjection\Testing\MakeServicesPublic;
 use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
 use Symfony\Component\Config\ConfigCache;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 use function array_keys;
 use function array_reduce;
@@ -28,7 +29,6 @@ use function str_starts_with;
 #[PHPUnit\UsesClass(ContainerConfiguration::class)]
 #[PHPUnit\UsesClass(Generator::class)]
 #[PHPUnit\UsesClass(Yaml::class)]
-#[PHPUnit\UsesClass(MakeServicesPublic::class)]
 final class CompilerTest extends TestCase
 {
     use GeneratesDumpDirectory;
@@ -144,6 +144,19 @@ final class CompilerTest extends TestCase
         $parameters = new ParameterBag();
         $parameters->set('app.devmode', $devMode);
 
+        $makeServicesPublic = new class () implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                foreach ($container->getDefinitions() as $definition) {
+                    $definition->setPublic(true);
+                }
+
+                foreach ($container->getAliases() as $alias) {
+                    $alias->setPublic(true);
+                }
+            }
+        };
+
         $dump = new ConfigCache($this->dumpDirectory . '/AppContainer.php', $devMode);
 
         $config = new ContainerConfiguration(
@@ -151,7 +164,7 @@ final class CompilerTest extends TestCase
             [$file],
             [
                 [$parameters, PassConfig::TYPE_BEFORE_OPTIMIZATION],
-                [[MakeServicesPublic::class, []], PassConfig::TYPE_BEFORE_OPTIMIZATION],
+                [$makeServicesPublic, PassConfig::TYPE_BEFORE_OPTIMIZATION],
             ],
         );
 

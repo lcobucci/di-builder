@@ -1,0 +1,35 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  testing1:
+    class: stdClass
+
+  testing2:
+    class: stdClass
+    lazy: true
+
+  testing3:
+    class: stdClass
+    public: true
+
+  my_testing_stuff: "@Lcobucci\\DependencyInjection\\Testing\\TestingReference"
+  Lcobucci\DependencyInjection\Testing\TestingReference: ~
+
+  Lcobucci\DependencyInjection\Testing\UsesReference:
+    public: true
+
+  unused_service:
+    class: stdClass
+
+  unused_service2:
+    class: stdClass
+
+  unused_alias: "@unused_service2"
+
+  abstract_service:
+    abstract: true
+    class: stdClass
+    public: true
