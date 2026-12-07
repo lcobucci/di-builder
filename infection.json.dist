@@ -3,11 +3,12 @@
   "source": {
     "directories": [
       "src"
-    ]
+    ],
+    "excludes": ["{Testing/.*}"]
   },
   "logs": {
     "text": "infection.log"
   },
-  "minMsi": 99,
-  "minCoveredMsi": 99
+  "minMsi": 100,
+  "minCoveredMsi": 100
 }

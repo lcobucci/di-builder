@@ -5,12 +5,15 @@ namespace Lcobucci\DependencyInjection;
 
 use Lcobucci\DependencyInjection\Compiler\ParameterBag;
 use Lcobucci\DependencyInjection\Config\ContainerConfiguration;
-use Lcobucci\DependencyInjection\Testing\MakeServicesPublic;
+use Lcobucci\DependencyInjection\Testing\CreateWeakReferencesToNonPublicServices;
+use Lcobucci\DependencyInjection\Testing\RemoveInlinedAndUnusedServices;
+use Lcobucci\DependencyInjection\Testing\TestContainer;
 use Symfony\Component\Config\ConfigCache;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder as SymfonyBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 use function assert;
 use function is_bool;
@@ -155,23 +158,30 @@ final readonly class ContainerBuilder implements Builder
 
     public function getContainer(): ContainerInterface
     {
-        $devMode = $this->parameterBag->get('app.devmode');
-        assert(is_bool($devMode));
+        $debug = $this->parameterBag->get('app.devmode');
+        assert(is_bool($debug));
 
-        return $this->generator->generate(
-            $this->config,
-            new ConfigCache($this->config->getDumpFile(), $devMode),
-        );
+        return $this->build($this->config, $debug);
     }
 
     public function getTestContainer(): ContainerInterface
     {
         $config = $this->config->withSubNamespace('Tests');
-        $config->addPass(new MakeServicesPublic(), PassConfig::TYPE_BEFORE_REMOVING);
+        $config->addPass(new CreateWeakReferencesToNonPublicServices(), PassConfig::TYPE_BEFORE_REMOVING, -50);
+        $config->addPass(new RemoveInlinedAndUnusedServices(), PassConfig::TYPE_AFTER_REMOVING);
 
-        return $this->generator->generate(
-            $config,
-            new ConfigCache($config->getDumpFile(), true),
-        );
+        $container = $this->build($config, true);
+
+        $privateServices = $container->get(CreateWeakReferencesToNonPublicServices::LOCATOR_ID);
+        assert($privateServices instanceof ServiceLocator);
+
+        return new TestContainer($container, $privateServices);
+    }
+
+    private function build(ContainerConfiguration $config, bool $debug): ContainerInterface
+    {
+        $dumpFile = $config->getDumpFile();
+
+        return $this->generator->generate($config, new ConfigCache($dumpFile, $debug));
     }
 }

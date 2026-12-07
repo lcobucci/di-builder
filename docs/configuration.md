@@ -23,7 +23,7 @@ $builder = ContainerBuilder::yaml(__FILE__, __NAMESPACE__);
 $container = $builder->getContainer();
 
 // Alternatively, you may use the method `ContainerBuilder#getTestContainer()`,
-// so it can be use for tests that need a real container:
+// so it can be used for tests that need a real container:
 $testContainer = $builder->getTestContainer();
 ```
 

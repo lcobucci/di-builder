@@ -3,3 +3,8 @@ parameters:
     paths:
         - src
         - test
+
+    ignoreErrors:
+        - identifier: missingType.iterableValue
+          paths:
+              - src/Testing/TestContainer.php

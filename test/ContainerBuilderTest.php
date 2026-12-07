@@ -7,7 +7,9 @@ use Lcobucci\DependencyInjection\Compiler\ParameterBag;
 use Lcobucci\DependencyInjection\Config\ContainerConfiguration;
 use Lcobucci\DependencyInjection\Config\Package;
 use Lcobucci\DependencyInjection\Generators\Yaml;
-use Lcobucci\DependencyInjection\Testing\MakeServicesPublic;
+use Lcobucci\DependencyInjection\Testing\CreateWeakReferencesToNonPublicServices;
+use Lcobucci\DependencyInjection\Testing\RemoveInlinedAndUnusedServices;
+use Lcobucci\DependencyInjection\Testing\TestContainer;
 use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\ConfigCache;
@@ -15,6 +17,8 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder as SymfonyBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 use function iterator_to_array;
 
@@ -23,6 +27,7 @@ use function iterator_to_array;
 #[PHPUnit\UsesClass(ContainerConfiguration::class)]
 #[PHPUnit\UsesClass(Generator::class)]
 #[PHPUnit\UsesClass(Yaml::class)]
+#[PHPUnit\UsesClass(TestContainer::class)]
 final class ContainerBuilderTest extends TestCase
 {
     private ContainerConfiguration $config;
@@ -194,10 +199,15 @@ final class ContainerBuilderTest extends TestCase
 
         $builder   = new ContainerBuilder($this->config, $generator, $this->parameterBag);
         $container = self::createStub(ContainerInterface::class);
+        $container->method('get')->willReturnCallback(static fn (string $service) => match ($service) {
+            CreateWeakReferencesToNonPublicServices::LOCATOR_ID => new ServiceLocator([]),
+            default => throw new ServiceNotFoundException($service)
+        });
 
         $config = new ContainerConfiguration('Me\\MyApp\\Tests');
         $config->addPass($this->parameterBag);
-        $config->addPass(new MakeServicesPublic(), PassConfig::TYPE_BEFORE_REMOVING);
+        $config->addPass(new CreateWeakReferencesToNonPublicServices(), PassConfig::TYPE_BEFORE_REMOVING, -50);
+        $config->addPass(new RemoveInlinedAndUnusedServices(), PassConfig::TYPE_AFTER_REMOVING);
 
         $cacheConfig = new ConfigCache($config->getDumpFile(), true);
 
@@ -206,7 +216,10 @@ final class ContainerBuilderTest extends TestCase
                   ->with($config, $cacheConfig)
                   ->willReturn($container);
 
-        self::assertSame($container, $builder->getTestContainer());
+        $containerForTests = $builder->getTestContainer();
+
+        self::assertInstanceOf(TestContainer::class, $containerForTests);
+        self::assertSame($container, $containerForTests->container);
 
         $compilerPasses = iterator_to_array($this->config->getPassList());
         self::assertCount(1, $compilerPasses);
